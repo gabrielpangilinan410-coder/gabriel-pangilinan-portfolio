@@ -1,4 +1,4 @@
-﻿const yearEl = document.getElementById('year');
+const yearEl = document.getElementById('year');
 if (yearEl) {
   yearEl.textContent = new Date().getFullYear();
 }
@@ -20,6 +20,38 @@ if (themeToggle) {
   });
 }
 
+const navToggle = document.getElementById('navToggle');
+const primaryNav = document.getElementById('primaryNav');
+if (navToggle && primaryNav) {
+  const setNavOpen = (open) => {
+    document.body.classList.toggle('nav-open', open);
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+
+  navToggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setNavOpen(!document.body.classList.contains('nav-open'));
+  });
+
+  primaryNav.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setNavOpen(false));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!document.body.classList.contains('nav-open')) return;
+    if (primaryNav.contains(event.target) || navToggle.contains(event.target)) return;
+    setNavOpen(false);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.body.classList.contains('nav-open')) {
+      setNavOpen(false);
+      navToggle.focus();
+    }
+  });
+}
+
 function enableCssScrollReveal() {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const els = Array.from(document.querySelectorAll('.reveal'));
@@ -31,10 +63,10 @@ function enableCssScrollReveal() {
   }
 
   const delayFor = (el) => {
-    const root = el.closest('.section, .hero, .project-grid') || el.parentElement;
+    const root = el.closest('.section, .hero, .work-gallery, .service-list, .process-list, .about-grid, .contact-layout') || el.parentElement;
     const group = Array.from(root.querySelectorAll('.reveal'));
     const i = Math.min(Math.max(group.indexOf(el), 0), 5);
-    return `${0.06 + i * 0.1}s`;
+    return `${0.06 + i * 0.08}s`;
   };
 
   const show = (el) => {
@@ -123,12 +155,12 @@ if (modal) {
     'project-visual-two',
     'project-visual-three',
     'project-visual-four',
-    'project-visual-five',
     'project-visual-six',
     'project-visual-seven',
     'project-visual-eight',
     'project-visual-nine',
     'project-visual-ten',
+    'project-visual-eleven',
   ];
 
   function textOf(el) {
@@ -142,9 +174,8 @@ if (modal) {
   function getTileData(button) {
     const tile = button.closest('.project-tile');
     const template = tile.querySelector('.project-detail');
-    const visual = visualClasses.find((cls) =>
-      tile.querySelector('.tile-visual').classList.contains(cls)
-    );
+    const visualEl = tile.querySelector('.tile-visual');
+    const visual = visualClasses.find((cls) => visualEl && visualEl.classList.contains(cls));
 
     return {
       button,
@@ -326,23 +357,20 @@ if (modal) {
 
   tiles.forEach((button) => {
     const tile = button.closest('.project-tile');
-    const url = button.dataset.url;
-    if (tile && url && !tile.querySelector('.tile-view')) {
-      const link = document.createElement('a');
-      const title = textOf(tile.querySelector('.tile-title')) || 'project';
-      link.className = 'tile-view';
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.setAttribute('aria-label', `View ${title} live site`);
-      link.innerHTML = 'View <span aria-hidden="true">↗</span>';
-      tile.appendChild(link);
+    const viewLink = tile && tile.querySelector('.tile-view');
+    if (viewLink) {
+      viewLink.addEventListener('click', (event) => event.stopPropagation());
     }
+
     button.addEventListener('click', () => open(button));
   });
 
   modal.querySelectorAll('[data-close]').forEach((el) => {
     el.addEventListener('click', close);
+  });
+
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) close();
   });
 
   document.addEventListener('keydown', (event) => {
@@ -372,20 +400,38 @@ if (contactForm && contactSendWrap && contactSendToggle && contactSendMenu) {
   const getInquiry = () => {
     const data = new FormData(contactForm);
     const name = String(data.get('name') || '').trim();
+    const business = String(data.get('business') || '').trim();
     const email = String(data.get('email') || '').trim();
+    const phone = String(data.get('phone') || '').trim();
+    const need = String(data.get('need') || '').trim();
+    const budget = String(data.get('budget') || '').trim();
+    const timeline = String(data.get('timeline') || '').trim();
     const message = String(data.get('message') || '').trim();
-    const who = [name, email].filter(Boolean).join(' · ');
-    const text = who ? `Hi Gabriel!\n${who}\n\n${message}` : `Hi Gabriel!\n\n${message}`;
-    return { name, email, message, text };
+
+    const lines = [
+      'Hi Gabriel!',
+      '',
+      name && `Name: ${name}`,
+      business && `Business: ${business}`,
+      email && `Email: ${email}`,
+      phone && `Phone: ${phone}`,
+      need && `Need help with: ${need}`,
+      budget && `Budget: ${budget}`,
+      timeline && `Timeline: ${timeline}`,
+      '',
+      message,
+    ].filter((line) => line !== undefined && line !== false && line !== '');
+
+    const text = lines.join('\n');
+    return { name, business, email, phone, need, budget, timeline, message, text };
   };
 
   const syncMenuLinks = () => {
     const inquiry = getInquiry();
-    const subject = encodeURIComponent(inquiry.name ? `Project inquiry from ${inquiry.name}` : 'Project inquiry');
-    const details = [inquiry.name && `Name: ${inquiry.name}`, inquiry.email && `Email: ${inquiry.email}`, inquiry.message]
-      .filter(Boolean)
-      .join('\n\n');
-    const body = encodeURIComponent(details);
+    const subject = encodeURIComponent(
+      inquiry.name ? `Project inquiry from ${inquiry.name}` : 'Project inquiry'
+    );
+    const body = encodeURIComponent(inquiry.text);
     const waText = encodeURIComponent(inquiry.text);
 
     if (menuLinks.email) {
@@ -401,7 +447,7 @@ if (contactForm && contactSendWrap && contactSendToggle && contactSendMenu) {
       menuLinks.messenger.href = 'https://m.me/gabgabyy77';
     }
     if (menuLinks.telegram) {
-      menuLinks.telegram.href = `https://t.me/gabgabyy77`;
+      menuLinks.telegram.href = 'https://t.me/gabgabyy77';
     }
   };
 
@@ -444,4 +490,3 @@ if (contactForm && contactSendWrap && contactSendToggle && contactSendMenu) {
     if (event.key === 'Escape') closeSendMenu();
   });
 }
-

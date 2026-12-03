@@ -18,28 +18,8 @@
 
   document.documentElement.classList.add("motion-hover");
 
-  hover(".project-tile", (el) => {
-    animate(el, { y: -12, scale: 1.02 }, { duration: 0.55, ease: easeOut });
-    return () => animate(el, { y: 0, scale: 1 }, { duration: 0.55, ease: easeOut });
+  hover(".contact-link, .contact-send, .header-cta, .theme-toggle, .btn", (el) => {
+    animate(el, { scale: 1.015 }, { duration: 0.22, ease: easeOut });
+    return () => animate(el, { scale: 1 }, { duration: 0.22, ease: easeOut });
   });
-
-  hover(".contact-pill", (el) => {
-    animate(el, { y: -4, scale: 1.015 }, { duration: 0.35, ease: easeOut });
-    return () => animate(el, { y: 0, scale: 1 }, { duration: 0.35, ease: easeOut });
-  });
-
-  hover(".contact-send, .header-cta, .theme-toggle", (el) => {
-    animate(el, { scale: 1.04 }, { duration: 0.28, ease: easeOut });
-    return () => animate(el, { scale: 1 }, { duration: 0.28, ease: easeOut });
-  });
-
-  const hero = document.querySelector(".hero");
-  const heroImg = document.querySelector(".hero-media img");
-  if (hero && heroImg) {
-    document.documentElement.classList.add("motion-parallax");
-    scroll(animate(heroImg, { y: [0, 80] }, { ease: "linear" }), {
-      target: hero,
-      offset: ["start start", "end start"],
-    });
-  }
 })();
